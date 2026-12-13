@@ -30,7 +30,7 @@ async function req(url, opts = {}, tentativas = 3) {
     try {
       const r = await fetch(url, opts);
       if (r.ok) return await r.json();
-      if (r.status === 403 || r.status === 401) throw new Error(`HTTP ${r.status} em ${url}`);
+      throw new Error(`HTTP ${r.status} em ${url}`);
     } catch (e) {
       if (i === tentativas || /HTTP 40[13]/.test(String(e))) throw e;
     }
@@ -44,6 +44,7 @@ async function main(saida) {
     headers: base,
     body: JSON.stringify({ domain: DOMINIO, username: "loja", key: CHAVE_LOJA }),
   });
+  if (!login?.data) throw new Error(`login da loja sem token: ${JSON.stringify(login).slice(0, 200)}`);
   const headers = { ...base, authorization: `Bearer ${login.data}` };
   const loja = `${API}/org/${ORG}/filial/${FILIAL}/centro_distribuicao/${CD}/loja`;
 

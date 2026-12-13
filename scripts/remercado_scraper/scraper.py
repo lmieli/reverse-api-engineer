@@ -11,13 +11,20 @@ UA = {"user-agent": "Mozilla/5.0"}
 PAUSA = 0.3
 
 
+FALHAS = []  # (url, último erro) das páginas que não vieram nem na 3ª tentativa
+
+
 def get(url):
+    erro = None
     for tentativa in range(3):
         try:
             req = urllib.request.Request(url, headers=UA)
             return urllib.request.urlopen(req, timeout=30).read().decode()
-        except Exception:
+        except Exception as e:
+            erro = getattr(e, "code", None) or type(e).__name__
             time.sleep(2 * (tentativa + 1))
+    FALHAS.append((url, erro))
+    print(f"FALHOU {url} ({erro})", file=sys.stderr, flush=True)
     return ""
 
 
@@ -74,6 +81,10 @@ def main(saida):
         print(f"{i}/{len(cats)} {url.rsplit('/',1)[-1]} -> {len(linhas)}", flush=True)
     json.dump(linhas, open(saida, "w"), ensure_ascii=False, indent=1)
     print("total", len(linhas))
+    if FALHAS:
+        from collections import Counter
+        resumo = ", ".join(f"{k}: {v}" for k, v in Counter(str(e) for _, e in FALHAS).items())
+        print(f"{len(FALHAS)} páginas falharam ({resumo})", file=sys.stderr, flush=True)
 
 
 if __name__ == "__main__":
